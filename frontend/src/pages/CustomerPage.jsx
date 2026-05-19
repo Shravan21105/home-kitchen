@@ -1,258 +1,828 @@
-import { useEffect, useState, useRef } from "react";
-import axios from "axios";
-import "../App.css";
+import { useEffect, useMemo, useRef, useState } from 'react';
+
+import {
+  AnimatePresence,
+  motion
+} from 'framer-motion';
+
+import {
+  Search,
+  Sparkles,
+  ShoppingCart,
+  Plus,
+  Minus,
+  Trash2,
+  X,
+} from 'lucide-react';
+
+import Navbar from '../components/Navbar';
+import Hero from '../components/Hero';
+import Footer from '../components/Footer';
+import OrderTracker from '../components/OrderTracker';
+
+import { useOrders } from '../context/OrderContext';
+
+import { fetchFoods } from '../services/api';
+
+// =========================================
+// CATEGORY EMOJIS
+// =========================================
 
 const CATEGORY_EMOJIS = {
-  rolls: "🌯",
-  meals: "🍛",
-  drinks: "🥤",
-  snacks: "🥪",
-  desserts: "🍮",
-  specials: "⭐",
+
+  rolls: '🌯',
+
+  meals: '🍛',
+
+  beverages: '🥤',
+
+  snacks: '🍟',
+
+  desserts: '🍰',
+
+  specials: '⭐',
+
+  coffee: '☕',
+
+  breakfast: '🍳',
+
+  lunch: '🍱',
+
+  'fast food': '🍔',
 };
 
 function getCategoryEmoji(category) {
-  return CATEGORY_EMOJIS[category?.toLowerCase()] || "🍽";
-}
-
-export default function CustomerPage() {
-  const [foods, setFoods] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [cart, setCart] = useState({});
-  const [cartOpen, setCartOpen] = useState(false);
-  const [activeCategory, setActiveCategory] = useState(null);
-  const [orderPlaced, setOrderPlaced] = useState(false);
-  const sectionRefs = useRef({});
-
-  useEffect(() => {
-    axios
-      .get("http://localhost:8080/foods")
-      .then((res) => {
-        setFoods(res.data);
-        setLoading(false);
-      })
-      .catch(() => setLoading(false));
-  }, []);
-
-  const categories = [...new Set(foods.map((f) => f.category).filter(Boolean))];
-
-  const grouped = categories.reduce((acc, cat) => {
-    acc[cat] = foods.filter((f) => f.category === cat);
-    return acc;
-  }, {});
-
-  const cartItems = Object.entries(cart)
-    .filter(([, qty]) => qty > 0)
-    .map(([id, qty]) => {
-      const food = foods.find((f) => String(f.id) === id);
-      return { food, qty };
-    });
-
-  const cartTotal = cartItems.reduce((sum, { food, qty }) => sum + food.price * qty, 0);
-  const cartCount = cartItems.reduce((sum, { qty }) => sum + qty, 0);
-
-  const addToCart = (id) => {
-    setCart((prev) => ({ ...prev, [id]: (prev[id] || 0) + 1 }));
-  };
-
-  const removeFromCart = (id) => {
-    setCart((prev) => {
-      const next = { ...prev, [id]: (prev[id] || 1) - 1 };
-      if (next[id] <= 0) delete next[id];
-      return next;
-    });
-  };
-
-  const scrollToCategory = (cat) => {
-    setActiveCategory(cat);
-    sectionRefs.current[cat]?.scrollIntoView({ behavior: "smooth", block: "start" });
-  };
-
-  const placeOrder = () => {
-    const order = {
-      customerName: "Customer",
-      items: cartItems.map(({ food, qty }) => ({
-        foodName: food.name,
-        price: food.price,
-        quantity: qty,
-      })),
-    };
-
-    axios.post("http://localhost:8080/orders", order)
-      .then(() => {
-        setCart({});
-        setCartOpen(false);
-        setOrderPlaced(true);
-        setTimeout(() => setOrderPlaced(false), 4000);
-      })
-      .catch(() => alert("Failed to place order. Try again."));
-  };
 
   return (
-    <div className="app">
+    CATEGORY_EMOJIS[
+    category?.toLowerCase()
+    ] || '🍽️'
+  );
+}
 
-      {/* Navbar */}
-      <nav className="navbar">
-        <div className="navbar-logo">
-          <span className="navbar-emoji">🍽</span>
-          <span className="navbar-name">Home Kitchen</span>
-        </div>
-        {cartCount > 0 && (
-          <button className="navbar-cart-btn" onClick={() => setCartOpen(true)}>
-            <span>🛒</span>
-            <span>{cartCount} {cartCount === 1 ? "item" : "items"}</span>
-          </button>
-        )}
-      </nav>
+// =========================================
+// COMPONENT
+// =========================================
 
-      {/* Category pills */}
-      {!loading && categories.length > 0 && (
-        <div className="category-bar">
-          <div className="category-pills">
-            {categories.map((cat) => (
-              <button
-                key={cat}
-                className={`cat-pill ${activeCategory === cat ? "cat-pill-active" : ""}`}
-                onClick={() => scrollToCategory(cat)}
-              >
-                <span>{getCategoryEmoji(cat)}</span>
-                <span>{cat}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
+export default function CustomerPage() {
 
-      {/* Main content */}
-      <main className="main">
-        {loading ? (
-          <div className="state-box">
-            <div className="spinner" />
-            <p>Loading menu...</p>
+  const [foods, setFoods] =
+    useState([]);
+
+  const [loadingFoods, setLoadingFoods] =
+    useState(true);
+
+  const [activeCategory, setActiveCategory] =
+    useState('All');
+
+  const [searchQuery, setSearchQuery] =
+    useState('');
+
+  const [showCart, setShowCart] =
+    useState(false);
+
+  const menuRef = useRef(null);
+
+  // =========================================
+  // ORDER CONTEXT
+  // =========================================
+
+  const {
+
+    cartItems,
+
+    addToCart,
+
+    removeFromCart,
+
+    increaseQuantity,
+
+    decreaseQuantity,
+
+    totalPrice,
+
+    cartCount,
+
+    customerName,
+
+    setCustomerName,
+
+    contact,
+
+    setContact,
+
+    checkout,
+
+    loading,
+
+    currentOrderId,
+
+  } = useOrders();
+
+  // =========================================
+  // FETCH FOODS
+  // =========================================
+
+  useEffect(() => {
+
+    fetchFoods()
+
+      .then((res) =>
+
+        setFoods(res.data)
+      )
+
+      .catch((err) =>
+        console.error(err)
+      )
+
+      .finally(() =>
+        setLoadingFoods(false)
+      );
+
+  }, []);
+
+  // =========================================
+  // CATEGORIES
+  // =========================================
+
+  const categories = useMemo(
+
+    () => [
+
+      'All',
+
+      ...new Set(
+
+        foods
+          .map((food) => food.category)
+          .filter(Boolean)
+      ),
+    ],
+
+    [foods]
+  );
+
+  // =========================================
+  // FILTER FOODS
+  // =========================================
+
+  const filteredFoods = useMemo(
+
+    () =>
+
+      foods.filter((food) => {
+
+        const matchesCategory =
+
+          activeCategory === 'All'
+          ||
+
+          food.category === activeCategory;
+
+        const matchesSearch =
+
+          food.name
+
+            .toLowerCase()
+
+            .includes(
+              searchQuery.toLowerCase()
+            )
+
+          ||
+
+          (
+            food.description
+            &&
+
+            food.description
+
+              .toLowerCase()
+
+              .includes(
+                searchQuery.toLowerCase()
+              )
+          );
+
+        return (
+          matchesCategory
+          &&
+          matchesSearch
+        );
+      }),
+
+    [
+      foods,
+      activeCategory,
+      searchQuery
+    ]
+  );
+
+  // =========================================
+  // SCROLL MENU
+  // =========================================
+
+  const scrollToMenu = () => {
+
+    menuRef.current?.scrollIntoView({
+
+      behavior: 'smooth',
+    });
+  };
+
+  // =========================================
+  // UI
+  // =========================================
+
+  return (
+
+    <div className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] transition-colors duration-500 dark:bg-slate-950 dark:text-white">
+
+      {/* NAVBAR */}
+
+      <Navbar
+
+        cartCount={cartCount}
+
+        onCartClick={() =>
+          setShowCart(true)
+        }
+      />
+
+      {/* MAIN */}
+
+      <main>
+
+        {/* HERO */}
+
+        <Hero
+          onExplore={scrollToMenu}
+        />
+
+        {/* MENU SECTION */}
+
+        <section
+
+          ref={menuRef}
+
+          className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16"
+        >
+
+          {/* HEADER */}
+
+          <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between mb-12">
+
+            <div>
+
+              <p className="inline-flex items-center gap-2 rounded-full border border-cafe-200 bg-cafe-50 px-4 py-2 text-sm font-medium text-cafe-700 shadow-sm">
+
+                <Sparkles size={16} />
+
+                Premium Menu
+
+              </p>
+
+              <h2 className="mt-5 text-3xl md:text-4xl font-bold tracking-tight">
+
+                Explore our signature dishes.
+
+              </h2>
+
+              <p className="mt-3 max-w-2xl text-[var(--text-secondary)]">
+
+                Order your favorite dishes instantly.
+
+              </p>
+            </div>
+
+            {/* CATEGORIES */}
+
+            <div className="flex flex-wrap gap-3">
+
+              {
+                categories.map((category) => (
+
+                  <button
+
+                    key={category}
+
+                    onClick={() =>
+                      setActiveCategory(category)
+                    }
+
+                    className={`rounded-full px-4 py-2 text-sm font-semibold transition
+
+                    ${activeCategory === category
+
+                        ? 'bg-cafe-600 text-white shadow-lg'
+
+                        : 'bg-[var(--bg-secondary)] border border-[var(--border-color)]'
+                      }
+                    `}
+                  >
+
+                    {category}
+
+                  </button>
+                ))
+              }
+            </div>
           </div>
-        ) : foods.length === 0 ? (
-          <div className="state-box">
-            <span className="state-emoji">🍽</span>
-            <p>Menu is empty right now.</p>
+
+          {/* SEARCH */}
+
+          <div className="mb-10">
+
+            <div className="relative max-w-xl">
+
+              <Search
+
+                size={20}
+
+                className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-secondary)]"
+              />
+
+              <input
+
+                type="search"
+
+                placeholder="Search dishes"
+
+                value={searchQuery}
+
+                onChange={(e) =>
+                  setSearchQuery(
+                    e.target.value
+                  )
+                }
+
+                className="w-full rounded-[28px] border border-[var(--border-color)] bg-[var(--bg-secondary)] py-4 pl-14 pr-5 outline-none focus:ring-2 focus:ring-cafe-300"
+              />
+            </div>
           </div>
-        ) : (
-          <div className="menu">
-            {categories.map((cat) => (
-              <section
-                key={cat}
-                className="menu-section"
-                ref={(el) => (sectionRefs.current[cat] = el)}
-              >
-                <div className="section-heading">
-                  <span className="section-emoji">{getCategoryEmoji(cat)}</span>
-                  <h2 className="section-title">{cat}</h2>
-                  <span className="section-count">{grouped[cat].length} items</span>
+
+          {/* LOADING */}
+
+          {
+            loadingFoods
+
+              ? (
+
+                <div className="text-center py-20">
+
+                  <div className="mx-auto h-12 w-12 animate-spin rounded-full border-4 border-cafe-200 border-t-cafe-600"></div>
+
                 </div>
+              )
 
-                <div className="food-list">
-                  {grouped[cat].map((food) => {
-                    const qty = cart[food.id] || 0;
-                    const soldOut = !food.available;
-                    return (
-                      <div className={`food-card ${soldOut ? "food-card-soldout" : ""}`} key={food.id}>
-                        <div className="food-img">
-                          <span className="food-img-emoji">{getCategoryEmoji(food.category)}</span>
-                        </div>
-                        <div className="food-info">
-                          <span className="food-name">{food.name}</span>
-                          {food.description && (
-                            <p className="food-desc">{food.description}</p>
-                          )}
-                          <div className="food-bottom">
-                            {soldOut ? (
-                              <span className="sold-out-label">Sold out</span>
-                            ) : (
-                              <span className="food-price">₹{food.price}</span>
-                            )}
-                            {!soldOut && (
-                              qty === 0 ? (
-                                <button className="add-btn" onClick={() => addToCart(food.id)}>
-                                  + Add
-                                </button>
-                              ) : (
-                                <div className="counter">
-                                  <button className="counter-btn" onClick={() => removeFromCart(food.id)}>−</button>
-                                  <span className="counter-num">{qty}</span>
-                                  <button className="counter-btn" onClick={() => addToCart(food.id)}>+</button>
+              : filteredFoods.length === 0
+
+                ? (
+
+                  <div className="rounded-[32px] border border-[var(--border-color)] bg-[var(--bg-secondary)] p-16 text-center shadow-sm">
+
+                    <p className="text-5xl mb-4">
+
+                      🍽️
+
+                    </p>
+
+                    <h3 className="text-2xl font-bold">
+
+                      No matching dishes found
+
+                    </h3>
+
+                    <p className="mt-3 text-[var(--text-secondary)]">
+
+                      Try another category or search term.
+
+                    </p>
+                  </div>
+                )
+
+                : (
+
+                  <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+
+                    <AnimatePresence>
+
+                      {
+                        filteredFoods.map((food) => {
+
+                          const soldOut =
+                            !food.available;
+
+                          return (
+
+                            <motion.article
+
+                              key={food.id}
+
+                              layout
+
+                              initial={{
+                                opacity: 0,
+                                y: 18
+                              }}
+
+                              animate={{
+                                opacity: 1,
+                                y: 0
+                              }}
+
+                              exit={{
+                                opacity: 0,
+                                y: 18
+                              }}
+
+                              transition={{
+                                duration: 0.35
+                              }}
+
+                              className="group relative overflow-hidden rounded-[32px] border border-[var(--border-color)] bg-[var(--bg-secondary)] p-6 shadow-xl transition hover:-translate-y-1 hover:border-cafe-300"
+                            >
+
+                              <div className="flex items-center justify-between gap-4 mb-4">
+
+                                <div className="flex items-center gap-3">
+
+                                  <div className="flex h-14 w-14 items-center justify-center rounded-3xl bg-cafe-100 text-3xl">
+
+                                    {
+                                      getCategoryEmoji(
+                                        food.category
+                                      )
+                                    }
+
+                                  </div>
+
+                                  <div>
+
+                                    <p className="text-sm uppercase tracking-[0.25em] text-[var(--text-secondary)]">
+
+                                      {
+                                        food.category
+                                        || 'Special'
+                                      }
+
+                                    </p>
+
+                                    <h3 className="text-xl font-bold">
+
+                                      {food.name}
+
+                                    </h3>
+                                  </div>
                                 </div>
-                              )
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </section>
-            ))}
-          </div>
-        )}
+
+                                <span className="rounded-full bg-cafe-50 px-3 py-1 text-sm font-semibold text-cafe-700">
+
+                                  ₹{food.price}
+
+                                </span>
+                              </div>
+
+                              <p className="mb-6 min-h-[3rem] text-sm leading-6 text-[var(--text-secondary)]">
+
+                                {
+                                  food.description
+                                  ||
+
+                                  'A delicious handcrafted dish prepared fresh for you.'
+                                }
+
+                              </p>
+
+                              <div className="flex items-center justify-between gap-3 pt-3 border-t border-[var(--border-color)]">
+
+                                {
+                                  soldOut
+
+                                    ? (
+
+                                      <span className="inline-flex rounded-full bg-red-100 px-3 py-1 text-xs font-semibold text-red-700">
+
+                                        Sold Out
+
+                                      </span>
+                                    )
+
+                                    : (
+
+                                      <span className="inline-flex rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-700">
+
+                                        Fresh & Ready
+
+                                      </span>
+                                    )
+                                }
+
+                                <button
+
+                                  disabled={soldOut}
+
+                                  onClick={() =>
+                                    addToCart(food)
+                                  }
+
+                                  className="rounded-full bg-gradient-to-r from-cafe-600 to-cafe-500 px-5 py-3 text-sm font-semibold text-white shadow-lg transition hover:brightness-110 disabled:opacity-60"
+                                >
+
+                                  Add To Cart
+
+                                </button>
+                              </div>
+                            </motion.article>
+                          );
+                        })
+                      }
+                    </AnimatePresence>
+                  </div>
+                )
+          }
+
+          {/* ORDER TRACKER */}
+
+          {
+            currentOrderId
+            && (
+              <OrderTracker />
+            )
+          }
+        </section>
       </main>
 
-      {/* Sticky cart bar */}
-      {cartCount > 0 && !cartOpen && (
-        <div className="sticky-cart" onClick={() => setCartOpen(true)}>
-          <div className="sticky-cart-left">
-            <span className="sticky-cart-count">{cartCount} {cartCount === 1 ? "item" : "items"}</span>
-            <span className="sticky-cart-preview">
-              {cartItems.slice(0, 2).map(({ food, qty }) => `${food.name} x${qty}`).join(", ")}
-              {cartItems.length > 2 ? "..." : ""}
-            </span>
-          </div>
-          <div className="sticky-cart-right">
-            <span className="sticky-cart-total">₹{cartTotal}</span>
-            <span>→</span>
-          </div>
-        </div>
-      )}
+      {/* CART SIDEBAR */}
 
-      {/* Cart drawer */}
-      {cartOpen && (
-        <div className="overlay" onClick={() => setCartOpen(false)}>
-          <div className="cart-drawer" onClick={(e) => e.stopPropagation()}>
-            <div className="cart-header">
-              <h3 className="cart-title">Your Order</h3>
-              <button className="cart-close" onClick={() => setCartOpen(false)}>✕</button>
-            </div>
-            <div className="cart-items">
-              {cartItems.map(({ food, qty }) => (
-                <div className="cart-item" key={food.id}>
-                  <div className="cart-item-info">
-                    <span className="cart-item-name">{food.name}</span>
-                    <span className="cart-item-price">₹{food.price * qty}</span>
-                  </div>
-                  <div className="counter">
-                    <button className="counter-btn" onClick={() => removeFromCart(food.id)}>−</button>
-                    <span className="counter-num">{qty}</span>
-                    <button className="counter-btn" onClick={() => addToCart(food.id)}>+</button>
-                  </div>
+      <AnimatePresence>
+
+        {
+          showCart
+          && (
+
+            <motion.div
+
+              initial={{
+                opacity: 0
+              }}
+
+              animate={{
+                opacity: 1
+              }}
+
+              exit={{
+                opacity: 0
+              }}
+
+              className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm"
+            >
+
+              <motion.div
+
+                initial={{
+                  x: '100%'
+                }}
+
+                animate={{
+                  x: 0
+                }}
+
+                exit={{
+                  x: '100%'
+                }}
+
+                transition={{
+                  type: 'spring',
+                  damping: 24
+                }}
+
+                className="absolute right-0 top-0 h-full w-full max-w-md overflow-y-auto bg-white p-6 dark:bg-slate-900"
+              >
+
+                {/* HEADER */}
+
+                <div className="mb-8 flex items-center justify-between">
+
+                  <h2 className="flex items-center gap-2 text-2xl font-bold">
+
+                    <ShoppingCart />
+
+                    Cart
+
+                  </h2>
+
+                  <button
+
+                    onClick={() =>
+                      setShowCart(false)
+                    }
+
+                    className="rounded-full p-2 hover:bg-gray-100 dark:hover:bg-slate-800"
+                  >
+
+                    <X />
+
+                  </button>
                 </div>
-              ))}
-            </div>
-            <div className="cart-footer">
-              <div className="cart-total-row">
-                <span>Total</span>
-                <span className="cart-total-amount">₹{cartTotal}</span>
-              </div>
-              <button className="place-order-btn" onClick={placeOrder}>
-                Place Order · ₹{cartTotal}
-              </button>
-              <p className="cart-note">Order placement coming in Step 3 🚀</p>
-            </div>
-          </div>
-        </div>
-      )}
 
-      {orderPlaced && (
-        <div className="order-toast">
-          ✅ Order placed! We'll get it ready soon.
-        </div>
-      )}
+                {/* EMPTY */}
+
+                {
+                  cartItems.length === 0
+
+                    ? (
+
+                      <div className="py-20 text-center text-gray-500">
+
+                        <p className="text-5xl mb-4">
+
+                          🛒
+
+                        </p>
+
+                        Your cart is empty.
+
+                      </div>
+                    )
+
+                    : (
+
+                      <>
+                        {/* ITEMS */}
+
+                        <div className="space-y-5">
+
+                          {
+                            cartItems.map((item) => (
+
+                              <div
+
+                                key={item.id}
+
+                                className="rounded-2xl border border-gray-200 p-4 dark:border-slate-700"
+                              >
+
+                                <div className="flex items-start justify-between gap-4">
+
+                                  <div>
+
+                                    <h3 className="text-lg font-bold">
+
+                                      {item.name}
+
+                                    </h3>
+
+                                    <p className="text-sm text-gray-500">
+
+                                      ₹{item.price}
+                                      {' × '}
+                                      {item.quantity}
+
+                                    </p>
+                                  </div>
+
+                                  <button
+
+                                    onClick={() =>
+                                      removeFromCart(item.id)
+                                    }
+
+                                    className="text-red-500"
+                                  >
+
+                                    <Trash2 size={18} />
+
+                                  </button>
+                                </div>
+
+                                <div className="mt-4 flex items-center gap-3">
+
+                                  <button
+
+                                    onClick={() =>
+                                      decreaseQuantity(item.id)
+                                    }
+
+                                    className="rounded-full bg-gray-100 p-2 dark:bg-slate-800"
+                                  >
+
+                                    <Minus size={16} />
+
+                                  </button>
+
+                                  <span className="font-bold">
+
+                                    {item.quantity}
+
+                                  </span>
+
+                                  <button
+
+                                    onClick={() =>
+                                      increaseQuantity(item.id)
+                                    }
+
+                                    className="rounded-full bg-gray-100 p-2 dark:bg-slate-800"
+                                  >
+
+                                    <Plus size={16} />
+
+                                  </button>
+                                </div>
+                              </div>
+                            ))
+                          }
+                        </div>
+
+                        {/* FORM */}
+
+                        <div className="mt-8 border-t pt-6 dark:border-slate-700">
+
+                          <div className="mb-5">
+
+                            <input
+
+                              type="text"
+
+                              placeholder="Customer Name"
+
+                              value={customerName}
+
+                              onChange={(e) =>
+                                setCustomerName(
+                                  e.target.value
+                                )
+                              }
+
+                              className="mb-4 w-full rounded-xl border p-3 dark:bg-slate-800"
+                            />
+
+                            <input
+
+                              type="text"
+
+                              placeholder="Contact Number"
+
+                              value={contact}
+
+                              onChange={(e) =>
+                                setContact(
+                                  e.target.value
+                                )
+                              }
+
+                              className="w-full rounded-xl border p-3 dark:bg-slate-800"
+                            />
+                          </div>
+
+                          {/* TOTAL */}
+
+                          <div className="mb-6 flex items-center justify-between text-lg font-bold">
+
+                            <span>Total</span>
+
+                            <span>
+
+                              ₹{totalPrice}
+
+                            </span>
+                          </div>
+
+                          {/* BUTTON */}
+
+                          <button
+
+                            disabled={loading}
+
+                            onClick={checkout}
+
+                            className="w-full rounded-2xl bg-gradient-to-r from-cafe-600 to-cafe-500 py-4 text-lg font-bold text-white shadow-xl transition hover:brightness-110"
+                          >
+
+                            {
+                              loading
+
+                                ? 'Placing Order...'
+
+                                : 'Confirm Order'
+                            }
+
+                          </button>
+                        </div>
+                      </>
+                    )
+                }
+              </motion.div>
+            </motion.div>
+          )
+        }
+      </AnimatePresence>
+
+      {/* FOOTER */}
+
+      <Footer />
     </div>
   );
 }
