@@ -62,11 +62,11 @@ export default function Footer() {
             <ul className="space-y-3">
               <li className="flex items-start gap-3">
                 <MapPin size={20} className="text-cafe-600 shrink-0 mt-0.5" />
-                <span className="text-[var(--text-secondary)]">123 Culinary Avenue, Food District, NY 10001</span>
+                <span className="text-[var(--text-secondary)]">Home Kitchen, Dharampeth, Nagpur 440010, Maharashtra</span>
               </li>
               <li className="flex items-center gap-3">
                 <Phone size={20} className="text-cafe-600 shrink-0" />
-                <span className="text-[var(--text-secondary)]">+1 (555) 123-4567</span>
+                <span className="text-[var(--text-secondary)]">+91 9579283106</span>
               </li>
               <li className="flex items-center gap-3">
                 <Mail size={20} className="text-cafe-600 shrink-0" />
