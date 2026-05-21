@@ -35,9 +35,7 @@ export default function Hero({ onExplore }) {
                 Explore Menu
                 <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />
               </button>
-              <a href="#about" className="btn-outline flex items-center justify-center">
-                Our Story
-              </a>
+
             </div>
             
             <div className="mt-10 flex items-center justify-center lg:justify-start gap-8 text-[var(--text-secondary)]">
@@ -74,10 +72,14 @@ export default function Hero({ onExplore }) {
               className="absolute -bottom-8 -left-8 glass-card p-4 rounded-2xl flex items-center gap-4 max-w-xs"
             >
               <div className="w-16 h-16 rounded-full overflow-hidden shrink-0">
-                <img src="https://images.unsplash.com/photo-1623366302587-bca888d3876e?ixlib=rb-4.0.3&auto=format&fit=crop&w=200&q=80" alt="Avocado Toast" className="w-full h-full object-cover" />
+                <img
+                    src="https://static.vecteezy.com/system/resources/previews/015/933/720/large_2x/corn-cheese-balls-with-dip-popular-party-snack-from-india-free-photo.jpg"
+                    alt="Corn Cheese Balls"
+                    className="w-full h-full object-cover"
+                />
               </div>
               <div>
-                <p className="font-bold text-[var(--text-primary)]">Avocado Toast</p>
+                <p className="font-bold text-[var(--text-primary)]">Corn Cheeze Balls</p>
                 <p className="text-sm text-[var(--text-secondary)]">Highly Recommended ⭐</p>
               </div>
             </motion.div>

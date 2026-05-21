@@ -83,7 +83,7 @@ public class InvoiceService {
 
             Paragraph restaurant =
                     new Paragraph(
-                            "ServeSync Restaurant",
+                            "Home-Kitchen",
                             titleFont
                     );
 

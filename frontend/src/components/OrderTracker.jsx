@@ -40,6 +40,20 @@ const STATUS_CONFIG = {
             'Order Received',
     },
 
+    ACCEPTED: {
+
+        icon: ShoppingBag,
+
+        color:
+            'text-purple-500',
+
+        bg:
+            'bg-purple-500/10 border-purple-500/20',
+
+        label:
+            'Order Accepted',
+    },
+
     PREPARING: {
 
         icon: ChefHat,
@@ -68,6 +82,20 @@ const STATUS_CONFIG = {
             'Ready for Pickup',
     },
 
+    OUT_FOR_DELIVERY: {
+
+        icon: PackageCheck,
+
+        color:
+            'text-cyan-500',
+
+        bg:
+            'bg-cyan-500/10 border-cyan-500/20',
+
+        label:
+            'Out For Delivery',
+    },
+
     DELIVERED: {
 
         icon: CheckCircle2,
@@ -81,18 +109,37 @@ const STATUS_CONFIG = {
         label:
             'Delivered Successfully',
     },
+
+    CANCELLED: {
+
+        icon: Clock,
+
+        color:
+            'text-red-500',
+
+        bg:
+            'bg-red-500/10 border-red-500/20',
+
+        label:
+            'Order Cancelled',
+    },
 };
+
 
 const STATUS_ORDER = [
 
     'PENDING',
 
+    'ACCEPTED',
+
     'PREPARING',
 
     'READY',
 
+    'OUT_FOR_DELIVERY',
+
     'DELIVERED',
-];
+    ];
 
 // =========================================
 // COMPONENT

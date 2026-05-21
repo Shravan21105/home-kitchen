@@ -23,8 +23,7 @@ export default function Navbar({ cartCount, onCartClick }) {
           </div>
           
           <div className="hidden md:flex items-center space-x-8">
-            <Link to="/" className="font-semibold text-cafe-600 dark:text-cafe-400">Menu</Link>
-            
+
             <ThemeToggle />
             
             {!isAdmin && (
