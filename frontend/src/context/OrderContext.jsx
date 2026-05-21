@@ -1,8 +1,8 @@
 import {
-  createContext,
-  useContext,
-  useMemo,
-  useState,
+    createContext,
+    useContext,
+    useMemo,
+    useState,
 } from 'react';
 
 import axios from 'axios';
@@ -13,393 +13,484 @@ const OrderContext = createContext();
 
 export function OrderProvider({
 
-  children,
+                                  children,
 
-}) {
+                              }) {
 
-  // =========================================
-  // STATES
-  // =========================================
+    // =========================================
+    // STATES
+    // =========================================
 
-  const [cartItems, setCartItems] =
-    useState([]);
+    const [cartItems, setCartItems] =
+        useState([]);
 
-  const [customerName, setCustomerName] =
-    useState('');
+    const [customerName, setCustomerName] =
+        useState('');
 
-  const [contact, setContact] =
-    useState('');
+    const [contact, setContact] =
+        useState('');
 
-  const [loading, setLoading] =
-    useState(false);
+    const [loading, setLoading] =
+        useState(false);
 
-  // NEW
-  const [currentOrderId, setCurrentOrderId] =
-    useState(
-      localStorage.getItem(
-        'currentOrderId'
-      ) || null
-    );
+    // =========================================
+    // TRACK CURRENT ORDER
+    // =========================================
 
-  // =========================================
-  // ADD TO CART
-  // =========================================
+    const [currentOrderId, setCurrentOrderId] =
+        useState(
 
-  const addToCart = (food) => {
-
-    setCartItems((prevItems) => {
-
-      const existingItem =
-        prevItems.find(
-          (item) => item.id === food.id
+            localStorage.getItem(
+                'currentOrderId'
+            ) || null
         );
 
-      // ALREADY EXISTS
-      if (existingItem) {
+    // =========================================
+    // ADD TO CART
+    // =========================================
 
-        return prevItems.map((item) =>
+    const addToCart = (food) => {
 
-          item.id === food.id
+        setCartItems((prevItems) => {
 
-            ? {
-              ...item,
-              quantity:
-                item.quantity + 1,
+            const existingItem =
+                prevItems.find(
+                    (item) => item.id === food.id
+                );
+
+            // ITEM ALREADY EXISTS
+            if (existingItem) {
+
+                return prevItems.map((item) =>
+
+                    item.id === food.id
+
+                        ? {
+                            ...item,
+                            quantity:
+                                item.quantity + 1,
+                        }
+
+                        : item
+                );
             }
 
-            : item
+            // NEW ITEM
+            return [
+
+                ...prevItems,
+
+                {
+                    ...food,
+                    quantity: 1,
+                },
+            ];
+        });
+
+        toast.success(
+            `${food.name} added to cart 🍔`
         );
-      }
-
-      // NEW ITEM
-      return [
-
-        ...prevItems,
-
-        {
-          ...food,
-          quantity: 1,
-        },
-      ];
-    });
-
-    toast.success(
-      `${food.name} added to cart 🍔`
-    );
-  };
-
-  // =========================================
-  // REMOVE ITEM
-  // =========================================
-
-  const removeFromCart = (foodId) => {
-
-    setCartItems((prevItems) =>
-
-      prevItems.filter(
-        (item) => item.id !== foodId
-      )
-    );
-  };
-
-  // =========================================
-  // INCREASE QUANTITY
-  // =========================================
-
-  const increaseQuantity = (foodId) => {
-
-    setCartItems((prevItems) =>
-
-      prevItems.map((item) =>
-
-        item.id === foodId
-
-          ? {
-            ...item,
-            quantity:
-              item.quantity + 1,
-          }
-
-          : item
-      )
-    );
-  };
-
-  // =========================================
-  // DECREASE QUANTITY
-  // =========================================
-
-  const decreaseQuantity = (foodId) => {
-
-    setCartItems((prevItems) =>
-
-      prevItems
-
-        .map((item) =>
-
-          item.id === foodId
-
-            ? {
-              ...item,
-              quantity:
-                item.quantity - 1,
-            }
-
-            : item
-        )
-
-        .filter(
-          (item) => item.quantity > 0
-        )
-    );
-  };
-
-  // =========================================
-  // TOTAL ITEMS
-  // =========================================
-
-  const cartCount = useMemo(
-
-    () =>
-
-      cartItems.reduce(
-
-        (total, item) =>
-
-          total + item.quantity,
-
-        0
-      ),
-
-    [cartItems]
-  );
-
-  // =========================================
-  // TOTAL PRICE
-  // =========================================
-
-  const totalPrice = useMemo(
-
-    () =>
-
-      cartItems.reduce(
-
-        (total, item) =>
-
-          total
-          + item.price * item.quantity,
-
-        0
-      ),
-
-    [cartItems]
-  );
-
-  // =========================================
-  // CLEAR CART
-  // =========================================
-
-  const clearCart = () => {
-
-    setCartItems([]);
-  };
-
-  // =========================================
-  // CLEAR TRACKING
-  // =========================================
-
-  const clearCurrentOrder = () => {
-
-    setCurrentOrderId(null);
-
-    localStorage.removeItem(
-      'currentOrderId'
-    );
-  };
-
-  // =========================================
-  // CHECKOUT
-  // =========================================
-
-  const checkout = async () => {
-
-    // VALIDATION
-
-    if (!customerName.trim()) {
-
-      toast.error(
-        'Customer name is required'
-      );
-
-      return;
-    }
-
-    if (!contact.trim()) {
-
-      toast.error(
-        'Contact number is required'
-      );
-
-      return;
-    }
-
-    if (cartItems.length === 0) {
-
-      toast.error(
-        'Cart is empty'
-      );
-
-      return;
-    }
-
-    // =====================================
-    // PAYLOAD
-    // =====================================
-
-    const orderPayload = {
-
-      customerName,
-
-      contact,
-
-      items: cartItems.map((item) => ({
-
-        foodName: item.name,
-
-        price: item.price,
-
-        quantity: item.quantity,
-
-      })),
     };
 
-    try {
+    // =========================================
+    // REMOVE ITEM
+    // =========================================
 
-      setLoading(true);
+    const removeFromCart = (foodId) => {
 
-      // =====================================
-      // API CALL
-      // =====================================
+        setCartItems((prevItems) =>
 
-      const response = await axios.post(
+            prevItems.filter(
+                (item) => item.id !== foodId
+            )
+        );
+    };
 
-        'http://localhost:8080/orders',
+    // =========================================
+    // INCREASE QUANTITY
+    // =========================================
 
-        orderPayload
-      );
+    const increaseQuantity = (foodId) => {
 
-      // =====================================
-      // SAVE ORDER ID
-      // =====================================
+        setCartItems((prevItems) =>
 
-      const orderId =
-        response.data.id;
+            prevItems.map((item) =>
 
-      setCurrentOrderId(orderId);
+                item.id === foodId
 
-      localStorage.setItem(
-        'currentOrderId',
+                    ? {
+                        ...item,
+                        quantity:
+                            item.quantity + 1,
+                    }
+
+                    : item
+            )
+        );
+    };
+
+    // =========================================
+    // DECREASE QUANTITY
+    // =========================================
+
+    const decreaseQuantity = (foodId) => {
+
+        setCartItems((prevItems) =>
+
+            prevItems
+
+                .map((item) =>
+
+                    item.id === foodId
+
+                        ? {
+                            ...item,
+                            quantity:
+                                item.quantity - 1,
+                        }
+
+                        : item
+                )
+
+                .filter(
+                    (item) => item.quantity > 0
+                )
+        );
+    };
+
+    // =========================================
+    // TOTAL ITEMS
+    // =========================================
+
+    const cartCount = useMemo(
+
+        () =>
+
+            cartItems.reduce(
+
+                (total, item) =>
+
+                    total + item.quantity,
+
+                0
+            ),
+
+        [cartItems]
+    );
+
+    // =========================================
+    // TOTAL PRICE
+    // =========================================
+
+    const totalPrice = useMemo(
+
+        () =>
+
+            cartItems.reduce(
+
+                (total, item) =>
+
+                    total
+                    + item.price * item.quantity,
+
+                0
+            ),
+
+        [cartItems]
+    );
+
+    // =========================================
+    // CLEAR CART
+    // =========================================
+
+    const clearCart = () => {
+
+        setCartItems([]);
+    };
+
+    // =========================================
+    // CLEAR ORDER TRACKING
+    // =========================================
+
+    const clearCurrentOrder = () => {
+
+        setCurrentOrderId(null);
+
+        localStorage.removeItem(
+            'currentOrderId'
+        );
+    };
+
+    // =========================================
+    // DOWNLOAD INVOICE
+    // =========================================
+
+    const downloadInvoice = async (
         orderId
-      );
+    ) => {
 
-      // =====================================
-      // SUCCESS
-      // =====================================
+        try {
 
-      toast.success(
+            const response =
+                await axios.get(
 
-        `Order #${orderId} confirmed 🍕☕`
-      );
+                    `http://localhost:8080/orders/${orderId}/invoice`,
 
-      // RESET CART
+                    {
+                        responseType: 'blob',
+                    }
+                );
 
-      clearCart();
+            // =====================================
+            // CREATE DOWNLOAD LINK
+            // =====================================
 
-      setCustomerName('');
+            const url =
+                window.URL.createObjectURL(
 
-      setContact('');
+                    new Blob([response.data])
+                );
 
-    } catch (error) {
+            const link =
+                document.createElement('a');
 
-      console.error(error);
+            link.href = url;
 
-      toast.error(
-        'Failed to place order'
-      );
+            link.setAttribute(
+                'download',
+                `invoice_${orderId}.pdf`
+            );
 
-    } finally {
+            document.body.appendChild(link);
 
-      setLoading(false);
-    }
-  };
+            link.click();
 
-  // =========================================
-  // PROVIDER
-  // =========================================
+            link.remove();
 
-  return (
+            toast.success(
+                'Invoice downloaded successfully 😄'
+            );
 
-    <OrderContext.Provider
+        } catch (error) {
 
-      value={{
+            console.error(error);
 
-        // CART
+            toast.error(
+                'Failed to download invoice'
+            );
+        }
+    };
 
-        cartItems,
-        setCartItems,
+    // =========================================
+    // CHECKOUT
+    // =========================================
 
-        // CUSTOMER
+    const checkout = async () => {
 
-        customerName,
-        setCustomerName,
+        // =====================================
+        // VALIDATION
+        // =====================================
 
-        contact,
-        setContact,
+        if (!customerName.trim()) {
 
-        // ORDER TRACKING
+            toast.error(
+                'Customer name is required'
+            );
 
-        currentOrderId,
-        clearCurrentOrder,
+            return;
+        }
 
-        // CART ACTIONS
+        if (!contact.trim()) {
 
-        addToCart,
+            toast.error(
+                'Contact number is required'
+            );
 
-        removeFromCart,
+            return;
+        }
 
-        increaseQuantity,
+        // PHONE VALIDATION
 
-        decreaseQuantity,
+        if (contact.length !== 10) {
 
-        // TOTALS
+            toast.error(
+                'Phone number must contain exactly 10 digits'
+            );
 
-        cartCount,
+            return;
+        }
 
-        totalPrice,
+        if (cartItems.length === 0) {
 
-        // CART CONTROL
+            toast.error(
+                'Cart is empty'
+            );
 
-        clearCart,
+            return;
+        }
 
-        // CHECKOUT
+        // =====================================
+        // PAYLOAD
+        // =====================================
 
-        checkout,
+        const orderPayload = {
 
-        loading,
-      }}
-    >
+            customerName,
 
-      {children}
+            contact,
 
-    </OrderContext.Provider>
-  );
+            items: cartItems.map((item) => ({
+
+                foodName: item.name,
+
+                price: item.price,
+
+                quantity: item.quantity,
+
+            })),
+        };
+
+        try {
+
+            setLoading(true);
+
+            // =====================================
+            // PLACE ORDER
+            // =====================================
+
+            const response = await axios.post(
+
+                'http://localhost:8080/orders',
+
+                orderPayload
+            );
+
+            // =====================================
+            // SAVE ORDER ID
+            // =====================================
+
+            const orderId =
+                response.data.id;
+
+            setCurrentOrderId(orderId);
+
+            localStorage.setItem(
+                'currentOrderId',
+                orderId
+            );
+
+            // =====================================
+            // SUCCESS
+            // =====================================
+
+            toast.success(
+
+                `Order #${orderId} confirmed 🍕☕`
+            );
+
+            // =====================================
+            // AUTO DOWNLOAD BILL
+            // =====================================
+
+            await downloadInvoice(orderId);
+
+            // =====================================
+            // RESET
+            // =====================================
+
+            clearCart();
+
+            setCustomerName('');
+
+            setContact('');
+
+        } catch (error) {
+
+            console.error(error);
+
+            toast.error(
+                'Failed to place order'
+            );
+
+        } finally {
+
+            setLoading(false);
+        }
+    };
+
+    // =========================================
+    // PROVIDER
+    // =========================================
+
+    return (
+
+        <OrderContext.Provider
+
+            value={{
+
+                // CART
+
+                cartItems,
+                setCartItems,
+
+                // CUSTOMER
+
+                customerName,
+                setCustomerName,
+
+                contact,
+                setContact,
+
+                // ORDER TRACKING
+
+                currentOrderId,
+
+                clearCurrentOrder,
+
+                // INVOICE
+
+                downloadInvoice,
+
+                // CART ACTIONS
+
+                addToCart,
+
+                removeFromCart,
+
+                increaseQuantity,
+
+                decreaseQuantity,
+
+                // TOTALS
+
+                cartCount,
+
+                totalPrice,
+
+                // CART CONTROL
+
+                clearCart,
+
+                // CHECKOUT
+
+                checkout,
+
+                loading,
+            }}
+        >
+
+            {children}
+
+        </OrderContext.Provider>
+    );
 }
 
 // =========================================
 // CUSTOM HOOK
 // =========================================
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function useOrders() {
 
-  return useContext(OrderContext);
+    return useContext(OrderContext);
 }

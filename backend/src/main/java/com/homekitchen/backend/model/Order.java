@@ -1,28 +1,52 @@
 package com.homekitchen.backend.model;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.Pattern;
 import java.time.LocalDateTime;
 import java.util.List;
 
 @Entity
 @Table(name = "orders")
+
 public class Order {
+
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @GeneratedValue(
+            strategy = GenerationType.IDENTITY
+    )
     private Long id;
+
     private String customerName;
+
+    // =========================================
+    // PHONE VALIDATION
+    // =========================================
+
+    @Pattern(
+            regexp = "^[0-9]{10}$",
+            message = "Phone number must contain exactly 10 digits"
+    )
     private String contact;
+
     private double totalPrice;
-    private String status;  // PENDING, CONFIRMED, DONE
+
+    // PENDING, PREPARING, READY, DELIVERED
+    private String status;
+
     private LocalDateTime createdAt;
 
-
-    @OneToMany(mappedBy = "order", cascade = CascadeType.ALL)
+    @OneToMany(
+            mappedBy = "order",
+            cascade = CascadeType.ALL
+    )
     private List<OrderItem> items;
 
-    public Order() {}
+    public Order() {
+    }
 
-    // Getters and Setters
+    // =========================================
+    // GETTERS & SETTERS
+    // =========================================
 
     public Long getId() {
         return id;
@@ -36,7 +60,9 @@ public class Order {
         return customerName;
     }
 
-    public void setCustomerName(String customerName) {
+    public void setCustomerName(
+            String customerName
+    ) {
         this.customerName = customerName;
     }
 
@@ -44,7 +70,9 @@ public class Order {
         return contact;
     }
 
-    public void setContact(String contact) {
+    public void setContact(
+            String contact
+    ) {
         this.contact = contact;
     }
 
@@ -52,7 +80,9 @@ public class Order {
         return totalPrice;
     }
 
-    public void setTotalPrice(double totalPrice) {
+    public void setTotalPrice(
+            double totalPrice
+    ) {
         this.totalPrice = totalPrice;
     }
 
@@ -60,7 +90,9 @@ public class Order {
         return status;
     }
 
-    public void setStatus(String status) {
+    public void setStatus(
+            String status
+    ) {
         this.status = status;
     }
 
@@ -68,7 +100,9 @@ public class Order {
         return createdAt;
     }
 
-    public void setCreatedAt(LocalDateTime createdAt) {
+    public void setCreatedAt(
+            LocalDateTime createdAt
+    ) {
         this.createdAt = createdAt;
     }
 
@@ -76,7 +110,9 @@ public class Order {
         return items;
     }
 
-    public void setItems(List<OrderItem> items) {
+    public void setItems(
+            List<OrderItem> items
+    ) {
         this.items = items;
     }
 }
