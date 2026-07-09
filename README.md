@@ -1,4 +1,4 @@
-# 🍽️ Home Kitchen
+# 🍽️ ServeSync
 
 ### Full Stack Restaurant Workflow & Order Management System
 
