@@ -198,7 +198,7 @@ home-kitchen-Shravan/
 # 1️⃣ Clone Repository
 
 ```bash
-git clone https://github.com/Shravan21105/home-kitchen-Shravan.git
+git clone https://github.com/Shravan21105/ServeSync.git
 ```
 
 ---
