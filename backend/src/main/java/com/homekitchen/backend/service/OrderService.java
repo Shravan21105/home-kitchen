@@ -3,6 +3,7 @@ package com.homekitchen.backend.service;
 import java.io.IOException;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 import org.springframework.stereotype.Service;
@@ -50,6 +51,10 @@ public class OrderService {
                 emitters.remove(emitter)
         );
 
+        emitter.onError((ex) ->
+                emitters.remove(emitter)
+        );
+
         return emitter;
     }
 
@@ -74,7 +79,7 @@ public class OrderService {
                                 .data(order)
                 );
 
-            } catch (IOException e) {
+            } catch (IOException | IllegalStateException e) {
 
                 deadEmitters.add(emitter);
             }
@@ -89,6 +94,10 @@ public class OrderService {
 
     public Order placeOrder(Order order) {
 
+        if (order.getItems() == null || order.getItems().isEmpty()) {
+            throw new IllegalArgumentException("Order must contain at least one item");
+        }
+
         order.setStatus("PENDING");
 
         order.setCreatedAt(
@@ -98,6 +107,12 @@ public class OrderService {
         double total = 0;
 
         for (OrderItem item : order.getItems()) {
+            if (item.getQuantity() <= 0) {
+                throw new IllegalArgumentException("Item quantity must be greater than zero");
+            }
+            if (item.getPrice() < 0) {
+                throw new IllegalArgumentException("Item price cannot be negative");
+            }
 
             item.setOrder(order);
 
@@ -138,7 +153,7 @@ public class OrderService {
         return orderRepository.findById(id)
 
                 .orElseThrow(() ->
-                        new RuntimeException(
+                        new NoSuchElementException(
                                 "Order not found"
                         )
                 );
@@ -152,18 +167,21 @@ public class OrderService {
             Long id,
             Order updatedOrder
     ) {
+        if (updatedOrder == null || updatedOrder.getStatus() == null || updatedOrder.getStatus().isBlank()) {
+            throw new IllegalArgumentException("Order status cannot be empty");
+        }
 
         Order existingOrder =
                 orderRepository.findById(id)
 
                         .orElseThrow(() ->
-                                new RuntimeException(
+                                new NoSuchElementException(
                                         "Order not found"
                                 )
                         );
 
         existingOrder.setStatus(
-                updatedOrder.getStatus()
+                updatedOrder.getStatus().trim().toUpperCase()
         );
 
         return orderRepository.save(
@@ -185,7 +203,9 @@ public class OrderService {
     // =========================================
 
     public void deleteOrder(Long id) {
-
+        if (!orderRepository.existsById(id)) {
+            throw new NoSuchElementException("Order not found");
+        }
         orderRepository.deleteById(id);
     }
 }

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Lock, User, Eye, EyeOff } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -21,7 +21,7 @@ export default function AdminLogin() {
 
         e.preventDefault();
 
-        if (!username || !password) {
+        if (!username.trim() || !password) {
 
             toast.error('Please fill all fields');
             return;
@@ -31,7 +31,7 @@ export default function AdminLogin() {
 
             setLoading(true);
 
-            await loginAdmin(username, password);
+            await loginAdmin(username.trim(), password);
 
             toast.success('Admin login successful 🔥');
 
@@ -41,10 +41,13 @@ export default function AdminLogin() {
 
             console.error(error);
 
-            toast.error(
-                error?.response?.data ||
-                'Invalid credentials'
-            );
+            const data = error?.response?.data;
+            const errorMessage =
+                typeof data === 'string'
+                    ? data
+                    : data?.message || 'Invalid credentials';
+
+            toast.error(errorMessage);
 
         } finally {
 
@@ -182,11 +185,18 @@ export default function AdminLogin() {
                     </form>
 
                     {/* Footer */}
-                    <div className="mt-8 border-t border-white/10 pt-6 text-center">
+                    <div className="mt-8 border-t border-white/10 pt-6 text-center space-y-3">
 
                         <p className="text-sm text-slate-400">
                             Authorized personnel only
                         </p>
+
+                        <Link
+                            to="/"
+                            className="inline-block text-sm font-semibold text-orange-400 hover:text-orange-300 transition"
+                        >
+                            ← Back to Menu
+                        </Link>
                     </div>
                 </div>
             </motion.div>

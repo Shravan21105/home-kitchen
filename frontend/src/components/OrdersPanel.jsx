@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -10,7 +10,6 @@ import {
   User,
   Phone,
   Calendar,
-  Clock,
 } from "lucide-react";
 
 import toast from "react-hot-toast";
@@ -85,11 +84,17 @@ export default function OrdersPanel({ onOrdersUpdate }) {
 
   const [updatingId, setUpdatingId] = useState(null);
 
+  const onOrdersUpdateRef = useRef(onOrdersUpdate);
+
+  useEffect(() => {
+    onOrdersUpdateRef.current = onOrdersUpdate;
+  }, [onOrdersUpdate]);
+
   // =========================================
   // FETCH ORDERS
   // =========================================
 
-  const loadOrders = async (silent = false) => {
+  const loadOrders = useCallback(async (silent = false) => {
     if (!silent) {
       setLoading(true);
     }
@@ -101,8 +106,8 @@ export default function OrdersPanel({ onOrdersUpdate }) {
 
       setOrders(sortedOrders);
 
-      if (onOrdersUpdate) {
-        onOrdersUpdate(sortedOrders);
+      if (onOrdersUpdateRef.current) {
+        onOrdersUpdateRef.current(sortedOrders);
       }
     } catch (error) {
       console.error("Order fetch error:", error);
@@ -111,21 +116,43 @@ export default function OrdersPanel({ onOrdersUpdate }) {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   // =========================================
   // AUTO REFRESH
   // =========================================
 
   useEffect(() => {
-    loadOrders();
+    let cancelled = false;
+
+    const syncOrders = async () => {
+      try {
+        const response = await fetchOrders();
+        const sortedOrders = (response.data || []).sort((a, b) => b.id - a.id);
+        if (!cancelled) {
+          setOrders(sortedOrders);
+          if (onOrdersUpdateRef.current) {
+            onOrdersUpdateRef.current(sortedOrders);
+          }
+        }
+      } catch (error) {
+        console.error("Order fetch error:", error);
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    };
+
+    syncOrders();
 
     // POLLING EVERY 5 SECONDS
-    const interval = setInterval(() => {
-      loadOrders(true);
-    }, 5000);
+    const interval = setInterval(syncOrders, 5000);
 
-    return () => clearInterval(interval);
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
   }, []);
 
   // =========================================
@@ -303,7 +330,7 @@ export default function OrdersPanel({ onOrdersUpdate }) {
                             {/* CUSTOMER DETAILS */}
 
                             <div className="mt-4 space-y-2">
-                              <p className="flex items-center gap-2 text-sm text-slate-650 dark:text-slate-300">
+                              <p className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
                                 <User size={14} className="text-slate-400" />
 
                                 <span className="font-semibold text-slate-800 dark:text-white">
@@ -311,7 +338,7 @@ export default function OrdersPanel({ onOrdersUpdate }) {
                           </span>
                               </p>
 
-                              <p className="flex items-center gap-2 text-sm text-slate-650 dark:text-slate-300">
+                              <p className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
                                 <Phone size={14} className="text-slate-400" />
 
                                 <span className="font-mono">{order.contact}</span>
@@ -343,7 +370,7 @@ export default function OrdersPanel({ onOrdersUpdate }) {
                             Items Ordered
                           </p>
 
-                          <div className="divide-y divide-slate-250 dark:divide-white/5 max-h-28 overflow-y-auto pr-1">
+                          <div className="divide-y divide-slate-200 dark:divide-white/5 max-h-28 overflow-y-auto pr-1">
                             {order.items &&
                                 order.items.map((item, idx) => (
                                     <div
@@ -382,13 +409,15 @@ export default function OrdersPanel({ onOrdersUpdate }) {
                               "OUT_FOR_DELIVERY",
                               "DELIVERED",
                             ].map((step, idx) => {
-                              const currentIndex = STATUS_OPTIONS.indexOf(
-                                  order.status?.toUpperCase(),
-                              );
+                              const normalizedStatus = order.status?.toUpperCase();
+                              const isCancelled = normalizedStatus === "CANCELLED";
+                              const currentIndex = isCancelled
+                                  ? -1
+                                  : STATUS_OPTIONS.indexOf(normalizedStatus);
 
                               const stepIndex = STATUS_OPTIONS.indexOf(step);
 
-                              const active = stepIndex <= currentIndex;
+                              const active = !isCancelled && stepIndex <= currentIndex;
 
                               return (
                                   <div key={step} className="flex flex-1 items-center">

@@ -1,13 +1,17 @@
 import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { fetchOrders, deleteOrder } from '../services/api';
-import { Archive, Search, Trash2, Calendar, Phone, User, RefreshCw, ChevronDown } from 'lucide-react';
+import { Archive, Search, Trash2, Calendar, Phone, User, RefreshCw } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 const STATUS_STYLING = {
   PENDING: {
     bg: 'bg-amber-500/10 text-amber-500 dark:text-amber-400 border-amber-500/20',
     dot: 'bg-amber-500 dark:bg-amber-400',
+  },
+  ACCEPTED: {
+    bg: 'bg-purple-500/10 text-purple-500 dark:text-purple-400 border-purple-500/20',
+    dot: 'bg-purple-500 dark:bg-purple-400',
   },
   PREPARING: {
     bg: 'bg-indigo-500/10 text-indigo-500 dark:text-indigo-400 border-indigo-500/20',
@@ -17,9 +21,17 @@ const STATUS_STYLING = {
     bg: 'bg-blue-500/10 text-blue-500 dark:text-blue-400 border-blue-500/20',
     dot: 'bg-blue-500 dark:bg-blue-400',
   },
+  OUT_FOR_DELIVERY: {
+    bg: 'bg-cyan-500/10 text-cyan-500 dark:text-cyan-400 border-cyan-500/20',
+    dot: 'bg-cyan-500 dark:bg-cyan-400',
+  },
   DELIVERED: {
     bg: 'bg-emerald-500/10 text-emerald-500 dark:text-emerald-400 border-emerald-500/20',
     dot: 'bg-emerald-500 dark:bg-emerald-400',
+  },
+  CANCELLED: {
+    bg: 'bg-red-500/10 text-red-500 dark:text-red-400 border-red-500/20',
+    dot: 'bg-red-500 dark:bg-red-400',
   },
 };
 
@@ -45,7 +57,32 @@ export default function HistoryPanel() {
   };
 
   useEffect(() => {
-    loadOrders();
+    let cancelled = false;
+
+    const initOrders = async () => {
+      try {
+        const response = await fetchOrders();
+        const sorted = (response.data || []).sort((a, b) => b.id - a.id);
+        if (!cancelled) {
+          setOrders(sorted);
+        }
+      } catch (err) {
+        console.error('Error fetching orders:', err);
+        if (!cancelled) {
+          toast.error('Failed to sync history from database.');
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    };
+
+    initOrders();
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const handleDelete = async (id) => {

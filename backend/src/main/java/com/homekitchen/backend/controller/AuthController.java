@@ -29,10 +29,17 @@ public class AuthController {
     public ResponseEntity<?> login(
             @RequestBody LoginRequest request
     ) {
+        if (request == null
+                || request.getUsername() == null || request.getUsername().isBlank()
+                || request.getPassword() == null || request.getPassword().isBlank()) {
+            return ResponseEntity
+                    .badRequest()
+                    .body("Username and password are required");
+        }
 
         Optional<Admin> adminOptional =
                 adminRepository.findByUsername(
-                        request.getUsername()
+                        request.getUsername().trim()
                 );
 
         if (adminOptional.isEmpty()) {
@@ -45,7 +52,7 @@ public class AuthController {
         Admin admin = adminOptional.get();
 
         // TEMPORARY PLAIN TEXT PASSWORD CHECK
-        if (!admin.getPassword().equals(
+        if (admin.getPassword() == null || !admin.getPassword().equals(
                 request.getPassword()
         )) {
 

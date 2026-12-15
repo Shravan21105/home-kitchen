@@ -7,6 +7,8 @@ import io.jsonwebtoken.SignatureAlgorithm;
 
 import org.springframework.stereotype.Component;
 
+import java.nio.charset.StandardCharsets;
+import java.security.Key;
 import java.util.Date;
 import java.util.function.Function;
 
@@ -14,8 +16,12 @@ import java.util.function.Function;
 public class JWTUtil {
 
     // SECRET KEY
-    private final String SECRET_KEY =
+    private static final String SECRET_KEY =
             "homekitchenjwtsecretkeyforsecureauthentication12345";
+
+    private Key getSigningKey() {
+        return Keys.hmacShaKeyFor(SECRET_KEY.getBytes(StandardCharsets.UTF_8));
+    }
 
     // GENERATE TOKEN
     public String generateToken(
@@ -36,9 +42,7 @@ public class JWTUtil {
                 )
 
                 .signWith(
-                        Keys.hmacShaKeyFor(
-                                SECRET_KEY.getBytes()
-                        ),
+                        getSigningKey(),
                         SignatureAlgorithm.HS256
                 )
 
@@ -84,16 +88,10 @@ public class JWTUtil {
             String token
     ) {
 
-        return Jwts.parser()
-
-                .setSigningKey(
-                        Keys.hmacShaKeyFor(
-                                SECRET_KEY.getBytes()
-                        )
-                )
-
+        return Jwts.parserBuilder()
+                .setSigningKey(getSigningKey())
+                .build()
                 .parseClaimsJws(token)
-
                 .getBody();
     }
 

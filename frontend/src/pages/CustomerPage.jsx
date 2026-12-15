@@ -119,15 +119,18 @@ export default function CustomerPage() {
   // CATEGORIES
   // =========================================
 
-  const categories = useMemo(
-    () => [
-      "All",
-
-      ...new Set(foods.map((food) => food.category).filter(Boolean)),
-    ],
-
-    [foods],
-  );
+  const categories = useMemo(() => {
+    const seen = new Set();
+    const list = ["All"];
+    for (const food of foods) {
+      const cat = food.category?.trim();
+      if (cat && !seen.has(cat.toLowerCase())) {
+        seen.add(cat.toLowerCase());
+        list.push(cat);
+      }
+    }
+    return list;
+  }, [foods]);
 
   // =========================================
   // FILTER FOODS
@@ -137,7 +140,8 @@ export default function CustomerPage() {
     () =>
       foods.filter((food) => {
         const matchesCategory =
-          activeCategory === "All" || food.category === activeCategory;
+          activeCategory === "All" ||
+          food.category?.trim().toLowerCase() === activeCategory.toLowerCase();
 
         const matchesSearch =
           food.name
@@ -364,9 +368,11 @@ export default function CustomerPage() {
             exit={{
               opacity: 0,
             }}
+            onClick={() => setShowCart(false)}
             className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm"
           >
             <motion.div
+              onClick={(e) => e.stopPropagation()}
               initial={{
                 x: "100%",
               }}

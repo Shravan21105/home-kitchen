@@ -11,6 +11,8 @@ import org.springframework.stereotype.Service;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.time.format.DateTimeFormatter;
+import java.util.Collections;
+import java.util.List;
 
 @Service
 public class InvoiceService {
@@ -177,10 +179,13 @@ public class InvoiceService {
 
             document.add(phone);
 
+            String formattedDate = order.getCreatedAt() != null
+                    ? order.getCreatedAt().format(formatter)
+                    : "N/A";
+
             Paragraph date =
                     new Paragraph(
-                            order.getCreatedAt()
-                                    .format(formatter),
+                            formattedDate,
                             normalFont
                     );
 
@@ -233,8 +238,11 @@ public class InvoiceService {
 
             double subtotal = 0;
 
-            for (OrderItem item :
-                    order.getItems()) {
+            List<OrderItem> items = order.getItems() != null
+                    ? order.getItems()
+                    : Collections.emptyList();
+
+            for (OrderItem item : items) {
 
                 double itemTotal =
                         item.getPrice()
@@ -421,8 +429,10 @@ public class InvoiceService {
             document.close();
 
         } catch (Exception e) {
-
-            e.printStackTrace();
+            if (document.isOpen()) {
+                document.close();
+            }
+            throw new RuntimeException("Failed to generate invoice PDF", e);
         }
 
         return new ByteArrayInputStream(

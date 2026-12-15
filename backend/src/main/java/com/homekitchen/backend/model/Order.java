@@ -1,6 +1,8 @@
 package com.homekitchen.backend.model;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.Pattern;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -16,12 +18,14 @@ public class Order {
     )
     private Long id;
 
+    @NotBlank(message = "Customer name is required")
     private String customerName;
 
     // =========================================
     // PHONE VALIDATION
     // =========================================
 
+    @NotBlank(message = "Contact number is required")
     @Pattern(
             regexp = "^[0-9]{10}$",
             message = "Phone number must contain exactly 10 digits"
@@ -35,6 +39,7 @@ public class Order {
 
     private LocalDateTime createdAt;
 
+    @NotEmpty(message = "Order must contain at least one item")
     @OneToMany(
             mappedBy = "order",
             cascade = CascadeType.ALL

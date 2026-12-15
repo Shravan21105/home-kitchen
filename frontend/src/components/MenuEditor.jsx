@@ -52,7 +52,31 @@ export default function MenuEditor() {
   };
 
   useEffect(() => {
-    loadFoods();
+    let cancelled = false;
+
+    const initFoods = async () => {
+      try {
+        const response = await fetchFoods();
+        if (!cancelled) {
+          setFoods(response.data || []);
+        }
+      } catch (err) {
+        console.error(err);
+        if (!cancelled) {
+          toast.error('Unable to fetch menu catalog.');
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    };
+
+    initFoods();
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const categories = ['All', ...new Set(foods.map((f) => f.category).filter(Boolean))];
@@ -194,8 +218,8 @@ export default function MenuEditor() {
                       {getCategoryEmoji(food.category)}
                     </div>
                     <div>
-                      <p className="text-xs uppercase tracking-widest text-slate-450 dark:text-slate-500 font-semibold">{food.category}</p>
-                      <h4 className="mt-1 text-lg font-bold text-slate-850 dark:text-white tracking-tight">{food.name}</h4>
+                      <p className="text-xs uppercase tracking-widest text-slate-400 dark:text-slate-500 font-semibold">{food.category}</p>
+                      <h4 className="mt-1 text-lg font-bold text-slate-800 dark:text-white tracking-tight">{food.name}</h4>
                     </div>
                   </div>
                   <span className="rounded-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 px-3 py-1 text-sm font-semibold text-cafe-600 dark:text-cafe-400">
@@ -218,7 +242,7 @@ export default function MenuEditor() {
                   <div className="flex items-center gap-2">
                     <button
                       onClick={() => handleOpenEdit(food)}
-                      className="p-2 rounded-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/5 hover:bg-slate-100 dark:hover:bg-slate-850 text-slate-600 dark:text-slate-300 hover:text-slate-800 dark:hover:text-white transition"
+                      className="p-2 rounded-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/5 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-slate-800 dark:hover:text-white transition"
                     >
                       <Edit2 size={14} />
                     </button>
@@ -271,7 +295,7 @@ export default function MenuEditor() {
                     required
                     value={form.name}
                     onChange={(e) => setForm({ ...form, name: e.target.value })}
-                    className="mt-2 w-full rounded-2xl border border-slate-250 dark:border-white/10 bg-slate-50 dark:bg-[#0c111c] px-4 py-3 text-sm text-slate-800 dark:text-white placeholder-slate-400 outline-none focus:border-cafe-500 focus:ring-1 focus:ring-cafe-500"
+                    className="mt-2 w-full rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#0c111c] px-4 py-3 text-sm text-slate-800 dark:text-white placeholder-slate-400 outline-none focus:border-cafe-500 focus:ring-1 focus:ring-cafe-500"
                     placeholder="E.g., Chicken Keema Roll"
                   />
                 </div>
@@ -284,7 +308,7 @@ export default function MenuEditor() {
                       required
                       value={form.category}
                       onChange={(e) => setForm({ ...form, category: e.target.value })}
-                      className="mt-2 w-full rounded-2xl border border-slate-250 dark:border-white/10 bg-slate-50 dark:bg-[#0c111c] px-4 py-3 text-sm text-slate-800 dark:text-white placeholder-slate-400 outline-none focus:border-cafe-500 focus:ring-1 focus:ring-cafe-500"
+                      className="mt-2 w-full rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#0c111c] px-4 py-3 text-sm text-slate-800 dark:text-white placeholder-slate-400 outline-none focus:border-cafe-500 focus:ring-1 focus:ring-cafe-500"
                       placeholder="E.g., Rolls, Beverages"
                     />
                   </div>
@@ -296,7 +320,7 @@ export default function MenuEditor() {
                       min="0"
                       value={form.price}
                       onChange={(e) => setForm({ ...form, price: e.target.value })}
-                      className="mt-2 w-full rounded-2xl border border-slate-250 dark:border-white/10 bg-slate-50 dark:bg-[#0c111c] px-4 py-3 text-sm text-slate-800 dark:text-white placeholder-slate-400 outline-none focus:border-cafe-500 focus:ring-1 focus:ring-cafe-500"
+                      className="mt-2 w-full rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#0c111c] px-4 py-3 text-sm text-slate-800 dark:text-white placeholder-slate-400 outline-none focus:border-cafe-500 focus:ring-1 focus:ring-cafe-500"
                       placeholder="Price in INR"
                     />
                   </div>
@@ -308,7 +332,7 @@ export default function MenuEditor() {
                     rows={3}
                     value={form.description}
                     onChange={(e) => setForm({ ...form, description: e.target.value })}
-                    className="mt-2 w-full rounded-2xl border border-slate-250 dark:border-white/10 bg-slate-50 dark:bg-[#0c111c] px-4 py-3 text-sm text-slate-800 dark:text-white placeholder-slate-400 outline-none focus:border-cafe-500 focus:ring-1 focus:ring-cafe-500"
+                    className="mt-2 w-full rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#0c111c] px-4 py-3 text-sm text-slate-800 dark:text-white placeholder-slate-400 outline-none focus:border-cafe-500 focus:ring-1 focus:ring-cafe-500"
                     placeholder="Short description of the ingredients, taste, and serving size..."
                   />
                 </div>

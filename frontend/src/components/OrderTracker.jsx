@@ -161,76 +161,45 @@ export default function OrderTracker() {
         useState(true);
 
     // =========================================
-    // FETCH ORDER
-    // =========================================
-
-    const loadOrder = async (
-
-        silent = false
-
-    ) => {
-
-        if (!currentOrderId) {
-
-            return;
-        }
-
-        if (!silent) {
-
-            setLoading(true);
-        }
-
-        try {
-
-            const response =
-                await axios.get(
-
-                    `http://localhost:8080/orders/${currentOrderId}`
-                );
-
-            setOrder(response.data);
-
-        } catch (error) {
-
-            console.error(
-                'Tracker error:',
-                error
-            );
-
-        } finally {
-
-            setLoading(false);
-        }
-    };
-
-    // =========================================
     // POLLING
     // =========================================
 
     useEffect(() => {
-
         if (!currentOrderId) {
-
             return;
         }
 
-        loadOrder();
+        let cancelled = false;
 
-        const interval = setInterval(
+        const fetchCurrentOrder = async () => {
+            try {
+                const response = await axios.get(
+                    `http://localhost:8080/orders/${currentOrderId}`
+                );
+                if (!cancelled) {
+                    setOrder(response.data);
+                }
+            } catch (error) {
+                console.error('Tracker error:', error);
+                if (!cancelled && error?.response?.status === 404) {
+                    clearCurrentOrder();
+                }
+            } finally {
+                if (!cancelled) {
+                    setLoading(false);
+                }
+            }
+        };
 
-            () => {
+        fetchCurrentOrder();
 
-                loadOrder(true);
+        const interval = setInterval(fetchCurrentOrder, 5000);
 
-            },
-
-            5000
-        );
-
-        return () =>
+        return () => {
+            cancelled = true;
             clearInterval(interval);
-
-    }, [currentOrderId]);
+        };
+    }, [currentOrderId, clearCurrentOrder]);
 
     // =========================================
     // NO ORDER
@@ -360,6 +329,21 @@ export default function OrderTracker() {
 
             {/* TIMELINE */}
 
+            {currentStatus === 'CANCELLED' ? (
+                <div className="mt-10 flex items-center gap-4 rounded-2xl border p-5 bg-red-500/10 border-red-500/20">
+                    <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-red-500/10 border border-red-500/20">
+                        <Clock className="h-7 w-7 text-red-500" />
+                    </div>
+                    <div>
+                        <h3 className="text-lg font-bold text-slate-800 dark:text-white">
+                            {STATUS_CONFIG.CANCELLED.label}
+                        </h3>
+                        <p className="text-sm text-slate-500 dark:text-slate-400">
+                            CANCELLED
+                        </p>
+                    </div>
+                </div>
+            ) : (
             <div className="mt-10 space-y-6">
 
                 {
@@ -470,6 +454,7 @@ export default function OrderTracker() {
                     })
                 }
             </div>
+            )}
 
             {/* ITEMS */}
 
@@ -536,7 +521,7 @@ export default function OrderTracker() {
 
             {
 
-                currentStatus === 'DELIVERED'
+                (currentStatus === 'DELIVERED' || currentStatus === 'CANCELLED')
                 && (
 
                     <div className="mt-8 text-center">

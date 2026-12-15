@@ -1,5 +1,6 @@
 import {
     createContext,
+    useCallback,
     useContext,
     useMemo,
     useState,
@@ -212,14 +213,14 @@ export function OrderProvider({
     // CLEAR ORDER TRACKING
     // =========================================
 
-    const clearCurrentOrder = () => {
+    const clearCurrentOrder = useCallback(() => {
 
         setCurrentOrderId(null);
 
         localStorage.removeItem(
             'currentOrderId'
         );
-    };
+    }, []);
 
     // =========================================
     // DOWNLOAD INVOICE
@@ -247,8 +248,7 @@ export function OrderProvider({
 
             const url =
                 window.URL.createObjectURL(
-
-                    new Blob([response.data])
+                    new Blob([response.data], { type: 'application/pdf' })
                 );
 
             const link =
@@ -266,6 +266,8 @@ export function OrderProvider({
             link.click();
 
             link.remove();
+
+            window.URL.revokeObjectURL(url);
 
             toast.success(
                 'Invoice downloaded successfully 😄'
@@ -311,7 +313,7 @@ export function OrderProvider({
 
         // PHONE VALIDATION
 
-        if (contact.length !== 10) {
+        if (!/^\d{10}$/.test(contact.trim())) {
 
             toast.error(
                 'Phone number must contain exactly 10 digits'
@@ -335,9 +337,9 @@ export function OrderProvider({
 
         const orderPayload = {
 
-            customerName,
+            customerName: customerName.trim(),
 
-            contact,
+            contact: contact.trim(),
 
             items: cartItems.map((item) => ({
 
@@ -370,29 +372,30 @@ export function OrderProvider({
             // =====================================
 
             const orderId =
-                response.data.id;
+                response.data?.id;
 
-            setCurrentOrderId(orderId);
+            if (orderId) {
+                setCurrentOrderId(orderId);
 
-            localStorage.setItem(
-                'currentOrderId',
-                orderId
-            );
+                localStorage.setItem(
+                    'currentOrderId',
+                    String(orderId)
+                );
 
-            // =====================================
-            // SUCCESS
-            // =====================================
+                // =====================================
+                // SUCCESS
+                // =====================================
 
-            toast.success(
+                toast.success(
+                    `Order #${orderId} confirmed 🍕☕`
+                );
 
-                `Order #${orderId} confirmed 🍕☕`
-            );
+                // =====================================
+                // AUTO DOWNLOAD BILL
+                // =====================================
 
-            // =====================================
-            // AUTO DOWNLOAD BILL
-            // =====================================
-
-            await downloadInvoice(orderId);
+                await downloadInvoice(orderId);
+            }
 
             // =====================================
             // RESET
@@ -408,9 +411,13 @@ export function OrderProvider({
 
             console.error(error);
 
-            toast.error(
-                'Failed to place order'
-            );
+            const data = error?.response?.data;
+            const errorMessage =
+                typeof data === 'string'
+                    ? data
+                    : data?.message || 'Failed to place order';
+
+            toast.error(errorMessage);
 
         } finally {
 

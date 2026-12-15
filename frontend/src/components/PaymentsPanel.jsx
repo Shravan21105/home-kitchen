@@ -1,4 +1,3 @@
-import { motion } from 'framer-motion';
 import { IndianRupee, TrendingUp, CreditCard, Clock, Activity, ShieldCheck } from 'lucide-react';
 
 export default function PaymentsPanel({ orders }) {
@@ -10,7 +9,11 @@ export default function PaymentsPanel({ orders }) {
     return sum;
   }, 0);
 
-  const activeOrdersCount = orders.filter(o => o.status?.toUpperCase() !== 'DELIVERED').length;
+  const activeOrdersCount = orders.filter(
+    (o) =>
+      o.status?.toUpperCase() !== 'DELIVERED' &&
+      o.status?.toUpperCase() !== 'CANCELLED'
+  ).length;
   const averageOrderValue = orders.length > 0 
     ? Math.round(orders.reduce((sum, o) => sum + (o.totalPrice || 0), 0) / orders.length) 
     : 0;
@@ -33,7 +36,7 @@ export default function PaymentsPanel({ orders }) {
       {/* Analytics Grid */}
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-3xl border border-slate-200 dark:border-white/5 bg-white dark:bg-[#0d121f]/60 p-6 shadow-sm dark:shadow-xl backdrop-blur-xl">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-550/10 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
             <IndianRupee size={22} />
           </div>
           <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-slate-500">Gross Settled Revenue</p>
@@ -44,16 +47,16 @@ export default function PaymentsPanel({ orders }) {
         </div>
 
         <div className="rounded-3xl border border-slate-200 dark:border-white/5 bg-white dark:bg-[#0d121f]/60 p-6 shadow-sm dark:shadow-xl backdrop-blur-xl">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-550/10 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
             <Activity size={22} />
           </div>
           <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-slate-500">Avg. Order Value</p>
           <h3 className="mt-2 text-3xl font-extrabold text-slate-800 dark:text-white">₹{averageOrderValue}</h3>
-          <p className="mt-2 text-[10px] text-slate-500 dark:text-slate-405">Based on all checkouts</p>
+          <p className="mt-2 text-[10px] text-slate-500 dark:text-slate-400">Based on all checkouts</p>
         </div>
 
         <div className="rounded-3xl border border-slate-200 dark:border-white/5 bg-white dark:bg-[#0d121f]/60 p-6 shadow-sm dark:shadow-xl backdrop-blur-xl">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-550/10 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
             <Clock size={22} />
           </div>
           <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-slate-500">Pending Settlements</p>
@@ -62,7 +65,7 @@ export default function PaymentsPanel({ orders }) {
         </div>
 
         <div className="rounded-3xl border border-slate-200 dark:border-white/5 bg-white dark:bg-[#0d121f]/60 p-6 shadow-sm dark:shadow-xl backdrop-blur-xl">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-550/10 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
             <CreditCard size={22} />
           </div>
           <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-slate-500">UPI Success Rate</p>
@@ -84,7 +87,7 @@ export default function PaymentsPanel({ orders }) {
           <div className="my-8 flex items-end justify-between gap-4 h-48 px-4">
             {[45, 60, 55, 75, 90, 80, 100, 110, 95, 120].map((height, i) => (
               <div key={i} className="flex-1 flex flex-col items-center gap-2 group cursor-pointer">
-                <div className="relative w-full rounded-t-xl bg-gradient-to-t from-cafe-600 to-cafe-400 shadow-[0_0_20px_rgba(234,154,87,0.15)] transition group-hover:from-cafe-500 group-hover:to-cafe-300" style={{ height: `${height}%` }}>
+                <div className="relative w-full rounded-t-xl bg-gradient-to-t from-cafe-600 to-cafe-400 shadow-[0_0_20px_rgba(234,154,87,0.15)] transition group-hover:from-cafe-500 group-hover:to-cafe-300" style={{ height: `${Math.min(height, 100)}%` }}>
                   <div className="absolute -top-10 left-1/2 -translate-x-1/2 rounded-lg bg-slate-900 border border-white/10 px-2 py-1 text-[10px] text-white opacity-0 group-hover:opacity-100 transition whitespace-nowrap shadow-xl">
                     ₹{height * 8}
                   </div>
@@ -94,7 +97,7 @@ export default function PaymentsPanel({ orders }) {
             ))}
           </div>
 
-          <div className="flex items-center justify-between border-t border-slate-100 dark:border-white/5 pt-4 text-xs text-slate-550 dark:text-slate-400">
+          <div className="flex items-center justify-between border-t border-slate-100 dark:border-white/5 pt-4 text-xs text-slate-500 dark:text-slate-400">
             <span>Peak hour: 15:00 PM</span>
             <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-cafe-500 animate-pulse" /> Live transaction tracker</span>
           </div>
@@ -115,7 +118,7 @@ export default function PaymentsPanel({ orders }) {
                   <p className="text-[10px] text-slate-500">{pay.method} • {pay.time}</p>
                 </div>
                 <div className="text-right">
-                  <p className="font-mono font-bold text-slate-850 dark:text-white">₹{pay.amount}</p>
+                  <p className="font-mono font-bold text-slate-800 dark:text-white">₹{pay.amount}</p>
                   <span className="inline-block text-[9px] font-extrabold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/10 px-2 py-0.5 rounded-full mt-1">
                     {pay.status}
                   </span>
@@ -125,7 +128,7 @@ export default function PaymentsPanel({ orders }) {
           </div>
 
           <div className="border-t border-slate-100 dark:border-white/5 pt-4 mt-6 text-center">
-            <button className="text-xs font-bold text-cafe-650 dark:text-cafe-500 hover:text-cafe-500 dark:hover:text-cafe-400 transition">
+            <button className="text-xs font-bold text-cafe-600 dark:text-cafe-500 hover:text-cafe-500 dark:hover:text-cafe-400 transition">
               View Ledger Export
             </button>
           </div>

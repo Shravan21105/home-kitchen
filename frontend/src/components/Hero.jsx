@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { ArrowRight, Coffee, Croissant, Utensils } from 'lucide-react';
+import { ArrowRight, Coffee, Utensils } from 'lucide-react';
 
 export default function Hero({ onExplore }) {
   return (

@@ -25,15 +25,19 @@ const MENU_ITEMS = [
 const ROLE_BADGES = {
   Owner: {
     label: 'Owner Console',
-    bg: 'bg-purple-500/10 text-purple-650 dark:text-purple-400 border-purple-500/20',
+    bg: 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20',
+  },
+  ADMIN: {
+    label: 'Owner Console',
+    bg: 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20',
   },
   Manager: {
     label: 'Store Manager',
-    bg: 'bg-blue-500/10 text-blue-650 dark:text-blue-400 border-blue-500/20',
+    bg: 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20',
   },
   Cook: {
     label: 'Kitchen Chef',
-    bg: 'bg-amber-500/10 text-amber-650 dark:text-amber-400 border-amber-500/20',
+    bg: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20',
   },
 };
 
@@ -48,7 +52,7 @@ function TabButton({ active, icon: Icon, label, onClick }) {
           : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/[0.03] hover:text-slate-800 dark:hover:text-white font-medium'
       }`}
     >
-      <Icon size={18} className={active ? 'text-white' : 'text-slate-405 dark:text-slate-500'} />
+      <Icon size={18} className={active ? 'text-white' : 'text-slate-400 dark:text-slate-500'} />
       <span className="text-sm tracking-wide">{label}</span>
       {active && (
         <motion.div

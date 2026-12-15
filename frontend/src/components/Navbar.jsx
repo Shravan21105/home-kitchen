@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Menu, X, ShoppingCart, Coffee, ChefHat } from 'lucide-react';
+import { Menu, X, ShoppingCart, ChefHat, ShieldCheck } from 'lucide-react';
 import ThemeToggle from './ThemeToggle';
 import { Link, useLocation } from 'react-router-dom';
 
@@ -22,7 +22,17 @@ export default function Navbar({ cartCount, onCartClick }) {
             </Link>
           </div>
           
-          <div className="hidden md:flex items-center space-x-8">
+          <div className="hidden md:flex items-center space-x-4">
+
+            {!isAdmin && (
+              <Link
+                to="/admin-login"
+                className="inline-flex items-center gap-2 rounded-full border border-[var(--border-color)] bg-[var(--bg-secondary)] px-4 py-2 text-sm font-semibold text-[var(--text-primary)] shadow-sm transition-all hover:border-cafe-500 hover:text-cafe-600 dark:hover:text-cafe-400 hover:shadow-md"
+              >
+                <ShieldCheck size={16} />
+                Admin Login
+              </Link>
+            )}
 
             <ThemeToggle />
             
@@ -80,6 +90,16 @@ export default function Navbar({ cartCount, onCartClick }) {
               <Link to="/" onClick={() => setIsOpen(false)} className="block px-3 py-2 rounded-md text-base font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-primary)]">
                 Menu
               </Link>
+              {!isAdmin && (
+                <Link
+                  to="/admin-login"
+                  onClick={() => setIsOpen(false)}
+                  className="flex items-center gap-2 px-3 py-2 rounded-md text-base font-semibold text-cafe-600 dark:text-cafe-400 hover:bg-[var(--bg-primary)]"
+                >
+                  <ShieldCheck size={18} />
+                  Admin Login
+                </Link>
+              )}
             </div>
           </motion.div>
         )}
